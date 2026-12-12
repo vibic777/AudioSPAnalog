@@ -1,0 +1,30 @@
+# .NET build outputs
+**/bin/
+**/obj/
+
+# Published self-contained executables
+/publish/
+/publish-gui/
+
+# Local NuGet profile used by the build environment
+/.dotnet-home/
+/tmp/
+
+# Runtime configuration and recordings
+/config.json
+/**/*.config.json
+/recordings/
+**/*.wav.part
+**/*.mp3.part
+*.log
+
+# Insurance: secrets and dev-local artifacts (never published)
+private/
+.ssh/
+*.pem
+*.key
+hs_err_pid*.log
+gui/ffmpeg/
+docs/
+/AudioSPAnalog-*.zip
+/AudioSPAnalog-GUI-*.exe

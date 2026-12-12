@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <AssemblyName>AudioSPAnalog.GUI</AssemblyName>
+    <Version>1.0.3</Version>
+    <AssemblyVersion>1.0.3.0</AssemblyVersion>
+    <FileVersion>1.0.3.0</FileVersion>
+    <ApplicationIcon>..\assets\audiosp-icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)ffmpeg\ffmpeg.exe')">
+    <EmbeddedResource Include="ffmpeg\ffmpeg.exe" LogicalName="AudioSPAnalog.Gui.ffmpeg.exe" />
+    <EmbeddedResource Include="ffmpeg\LICENSE" LogicalName="AudioSPAnalog.Gui.ffmpeg.LICENSE" />
+    <EmbeddedResource Include="ffmpeg\README.txt" LogicalName="AudioSPAnalog.Gui.ffmpeg.README.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\assets\audiosp-icon.ico" LogicalName="AudioSPAnalog.Gui.audiosp-icon.ico" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#10151c">
+  <title>AudioSPAnalog — аудиозапись по сигналу</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#console">К управлению записью</a>
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div><h1>AudioSP<span>Analog</span></h1><p>Аудиозапись по сигналу</p></div>
+      </div>
+      <div class="header-status">
+        <span id="platform" class="platform">Локальная консоль</span>
+        <span id="connection" class="badge" role="status"><i class="status-dot" aria-hidden="true"></i><span id="connection-text">Подключение…</span></span>
+        <button id="reconnect" class="button button-quiet button-small" type="button" hidden>Повторить</button>
+      </div>
+    </header>
+
+    <noscript><p class="noscript">Для управления записью включите JavaScript. Сам захват звука выполняется на компьютере, где запущен сервис.</p></noscript>
+
+    <section id="errors" class="error-panel" aria-labelledby="errors-title" hidden>
+      <div class="error-heading"><span class="error-symbol" aria-hidden="true">!</span><h2 id="errors-title">Сообщения, требующие внимания</h2></div>
+      <ul id="error-list" aria-live="assertive" aria-relevant="additions text"></ul>
+    </section>
+
+    <section id="console" class="console panel" aria-labelledby="console-title" tabindex="-1">
+      <div class="section-heading console-heading">
+        <div><p class="eyebrow">Прямой эфир</p><h2 id="console-title">Монитор сигнала</h2></div>
+        <span id="recording-state" class="badge" role="status"><i class="status-dot" aria-hidden="true"></i><span id="recording-text">Состояние неизвестно</span></span>
+      </div>
+      <div class="monitor-grid">
+        <div class="level-panel">
+          <div class="level-title"><span>Входной уровень</span><span id="threshold-label">Порог: —</span></div>
+          <div class="level-reading"><strong id="db">—</strong><span>dB</span><span id="signal-hint" class="signal-hint">Ожидание сервиса</span></div>
+          <div id="level-meter" class="meter" role="meter" aria-label="Входной уровень звука, dB" aria-valuemin="-100" aria-valuemax="0" aria-valuetext="Уровень неизвестен">
+            <div class="meter-track"><div id="bar" class="meter-bar"></div></div>
+            <span id="threshold-marker" class="threshold-marker" hidden aria-hidden="true"></span>
+          </div>
+          <div class="meter-scale" aria-hidden="true"><span>−100</span><span>−75</span><span>−50</span><span>−25</span><span>0 dB</span></div>
+        </div>
+        <div class="wave-panel">
+          <div class="wave-heading"><span>История сигнала</span><span class="micro-label">Последние 10 секунд</span></div>
+          <div class="wave-canvas-wrap"><canvas id="waveform" role="img" aria-label="Огибающая входного уровня за последние 10 секунд. Текущее значение указано на индикаторе уровня.">История уровня сигнала; точное текущее значение приведено слева.</canvas><span id="wave-empty">Здесь появится ваш сигнал</span></div>
+          <div class="wave-scale" aria-hidden="true"><span>−10 с</span><span>−5 с</span><span>Сейчас</span></div>
+        </div>
+      </div>
+      <div class="transport">
+        <div class="transport-actions">
+          <button id="start" class="button button-primary" type="submit" form="settings-form" disabled><span class="play-icon" aria-hidden="true"></span><span id="start-label">Начать запись</span></button>
+          <button id="stop" class="button button-stop" type="button" disabled><span class="stop-icon" aria-hidden="true"></span><span id="stop-label">Остановить</span></button>
+        </div>
+        <div class="transport-message"><span id="status-message" role="status">Получаем состояние сервиса…</span><span id="transport-help">Запуск доступен после подключения.</span></div>
+        <div class="saved-count"><strong id="clips">—</strong><span>файлов сохранено</span></div>
+      </div>
+      <div class="current-file"><span class="file-indicator" aria-hidden="true"></span><span class="current-label">Текущий файл</span><span id="file">Нет активного файла</span></div>
+    </section>
+
+    <aside class="capture-note" aria-label="Как работает запись"><span class="note-icon" aria-hidden="true">i</span><p><strong>Звук записывается не в браузере.</strong> Захват выполняет FFmpeg на компьютере с сервисом. Доступ к микрофону в браузере не нужен. После запуска вкладку можно закрыть — запись продолжится, пока работает сервис.</p></aside>
+
+    <form id="settings-form" aria-labelledby="settings-title">
+      <div class="section-heading settings-heading">
+        <div><p class="eyebrow">Конфигурация</p><h2 id="settings-title">Настройки записи</h2></div>
+        <span id="settings-state" class="settings-state" role="status">Загрузка настроек…</span>
+      </div>
+      <div class="settings-grid">
+        <fieldset id="source-fields" class="settings-panel panel" disabled>
+          <legend><span class="section-number" aria-hidden="true">01</span> Источник и хранение</legend>
+          <div class="field">
+            <label for="device">Аудиоустройство</label>
+            <select id="device" name="deviceId" required aria-describedby="device-help"><option value="">Загрузка устройств…</option></select>
+            <div class="device-tools"><button id="refresh-devices" class="text-button" type="button">Обновить устройства</button><span id="device-count" class="micro-label"></span></div>
+            <p id="device-help" class="field-help">Устройства компьютера, на котором работает сервис.</p>
+          </div>
+          <div class="field">
+            <label for="folder">Папка записей</label>
+            <input id="folder" name="outputFolder" type="text" required autocomplete="off" spellcheck="false" aria-describedby="folder-help">
+            <p id="folder-help" class="field-help">Путь на компьютере с сервисом, а не на устройстве с браузером.</p>
+          </div>
+          <div class="field">
+            <label for="maxmin">Максимальная длина файла <span class="unit">мин</span></label>
+            <input id="maxmin" name="maxFileMinutes" type="number" min="0" max="1440" step="1" required inputmode="numeric" aria-describedby="maxmin-help">
+            <p id="maxmin-help" class="field-help">0 — без ограничения. При достижении лимита создаётся следующий файл.</p>
+          </div>
+        </fieldset>
+
+        <fieldset id="signal-fields" class="settings-panel panel" disabled>
+          <legend><span class="section-number" aria-hidden="true">02</span> Сигнал и поведение</legend>
+          <div class="field">
+            <label for="mode">Режим записи</label>
+            <select id="mode" name="mode" aria-describedby="mode-help" required>
+              <option value="clips">Клипы · по одному на сигнал</option>
+              <option value="continuous">Непрерывно · без длинных пауз</option>
+              <option value="interval">Интервал · с сохранением тишины</option>
+            </select>
+            <p id="mode-help" class="field-help mode-help">Описание режима появится после загрузки настроек.</p>
+          </div>
+          <div class="field">
+            <label for="threshold">Порог срабатывания <span class="unit">dB</span></label>
+            <div class="threshold-inputs"><input id="threshold-range" type="range" min="-100" max="0" step="0.1" aria-label="Порог срабатывания, dB" aria-describedby="threshold-help"><input id="threshold" name="thresholdDb" type="number" min="-100" max="0" step="any" required inputmode="decimal" aria-describedby="threshold-help"></div>
+            <p id="threshold-help" class="field-help">От −100 до 0 dB. Чем ниже порог, тем тише сигнал, запускающий запись.</p>
+          </div>
+          <div class="field-pair">
+            <div class="field"><label for="silence">Пауза <span class="unit">с</span></label><input id="silence" name="silenceSeconds" type="number" min="0" max="60" step="any" required inputmode="decimal" aria-describedby="silence-help"><p id="silence-help" class="field-help">Тишина до завершения сигнала; 0–60 с.</p></div>
+            <div class="field"><label for="preroll">Предзапись <span class="unit">мс</span></label><input id="preroll" name="preRollMs" type="number" min="0" max="10000" step="1" required inputmode="numeric" aria-describedby="preroll-help"><p id="preroll-help" class="field-help">Сохранить начало до сигнала; 0–10 000 мс.</p></div>
+          </div>
+        </fieldset>
+
+        <fieldset id="encoding-fields" class="settings-panel panel" disabled>
+          <legend><span class="section-number" aria-hidden="true">03</span> Формат и качество</legend>
+          <div class="field"><label for="format">Формат файла</label><select id="format" name="format" required aria-describedby="format-help"><option value="WAV">WAV · без сжатия</option><option value="MP3">MP3 · компактный файл</option></select><p id="format-help" class="field-help">Параметры кодирования загружаются из сервиса.</p></div>
+          <div class="field"><label for="sample-rate">Частота дискретизации <span class="unit">Гц</span></label><select id="sample-rate" name="sampleRate" required><option value="8000">8 000</option><option value="11025">11 025</option><option value="16000">16 000</option><option value="22050">22 050</option><option value="24000">24 000</option><option value="32000">32 000</option><option value="44100">44 100</option><option value="48000">48 000</option><option value="88200">88 200</option><option value="96000">96 000</option><option value="176400">176 400</option><option value="192000">192 000</option></select></div>
+          <div id="bits-field" class="field"><label for="bits">Разрядность</label><input id="bits" type="text" readonly aria-describedby="bits-help"><p id="bits-help" class="field-help">Разрядность, поддерживаемая сервисом.</p></div>
+          <div id="bitrate-field" class="field" hidden><label for="bitrate">Битрейт MP3 <span class="unit">кбит/с</span></label><input id="bitrate" name="mp3BitrateKbps" type="number" min="32" max="320" step="1" inputmode="numeric" aria-describedby="bitrate-help"><p id="bitrate-help" class="field-help">32–320 кбит/с. Выше битрейт — больше размер файла.</p></div>
+        </fieldset>
+      </div>
+      <div class="settings-footer"><p id="settings-help">Ожидаем настройки сервиса. Значения по умолчанию не подменяются.</p><div class="settings-actions"><button id="reset-settings" class="button button-quiet" type="button" disabled>Отменить изменения</button><button id="save" class="button button-secondary" type="submit" disabled>Сохранить настройки</button></div></div>
+    </form>
+
+    <section class="archive panel" aria-labelledby="archive-title" aria-busy="false" id="archive">
+      <div class="section-heading archive-heading"><div><p class="eyebrow">Библиотека</p><div class="title-with-count"><h2 id="archive-title">Архив записей</h2><span id="archive-count" class="count-pill">—</span></div></div><button id="refresh-archive" class="button button-secondary button-small" type="button">Обновить архив</button></div>
+      <div class="archive-caption"><p>Только завершённые файлы. Можно прослушать или скачать.</p><span id="archive-updated">Архив ещё не загружен</span></div>
+      <p id="archive-truncated" class="archive-notice" hidden>Показаны 200 последних файлов. Более ранние записи остаются в папке записей.</p>
+      <div id="archive-empty" class="archive-empty"><div class="empty-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h3 id="archive-empty-title">Ожидаем подключение</h3><p id="archive-empty-text">Завершённые записи появятся здесь автоматически.</p></div>
+      <ul id="recordings" class="recordings" aria-label="Завершённые аудиозаписи"></ul>
+      <p id="archive-announcement" class="sr-only" role="status"></p>
+    </section>
+
+    <footer class="app-footer"><span>AudioSPAnalog <span class="footer-separator" aria-hidden="true">/</span> Локальный аудиорекордер</span><span>Ваш звук остаётся на компьютере с сервисом.</span></footer>
+  </main>
+</body>
+</html>
